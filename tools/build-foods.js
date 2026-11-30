@@ -83,7 +83,7 @@ const F = [
   ['white','Egg white','Protein',[52,10.9,0.7,0.2,0,166,163,7,0.08,0,0.03,0.7,0,11,0.09,0,4,0],[['white',33]],0,'','USDA'],
   ['omelette','Omelette or bhurji, 2 eggs','Protein','omelette',[['omelette',135]],0,'main',''],
   ['milk','A2 milk, malai removed','Drinks',[50,3.3,4.8,2.0,0,44,150,120,0.03,0,0.42,5.0,0,11,0.5,0.1,5,30],[['glass (210 ml)',210]],0,'','like 2% milk'],
-  ['whey','NAKPRO Impact whey','Protein',[369,53.3,32.4,2.9,0,180,480,360,0.9,0,1.0,20,0,150,1.5,0,10,0],[['level scoop',33]],1,'','label: 45 g = 24 g protein, 166 kcal; sugars estimated as milk sugar (label gives carbs only)'],
+  ['whey','NAKPRO Impact whey','Protein',[369,53.3,32.4,2.9,0,180,480,360,0.9,0,1.0,20,0,150,1.5,0,10,0],[['scoop (44 g)',44]],1,'','label: 45 g = 24 g protein, 166 kcal; sugars estimated as milk sugar (label gives carbs only)'],
   ['cosmix','Cosmix plant protein','Protein',[379,62.1,26.8,2.4,15.5,400,400,150,8,0,2.0,2,0,150,0,0,30,0],[['scoop',38]],1,'','label: 38 g = 23.6 g protein, 144 kcal'],
   ['bran','La Americana bran bread','Carbs',[248,8.8,47.8,3.4,4.0,486,227,74,3.1,0,1.3,5,3,80,0,0,40,0],[['slice',27]],1,'side','USDA wheat-bran bread; sugar estimated, check your pack'],
   ['ketchup','Heinz ketchup','Add-ons',[101,1.0,27.4,0.1,0.3,907,281,15,0.35,4.1,0.2,21.3,20,13,0,0,9,24],[['tbsp',15]],1,'','USDA'],
@@ -159,8 +159,8 @@ window.SOS_FOODS = (() => {
   // One-tap meals. Amounts in grams.
   const TEMPLATES = [
     {id:'t-morning', meal:'morning', name:'Usual early morning', items:[['amla',250],['ajwain',250]]},
-    {id:'t-breakfast', meal:'breakfast', name:'Usual breakfast', items:[['egg',100],['white',99],['milk',210],['whey',33]]},
-    {id:'t-breadomelette', meal:'breakfast', name:'Bread omelette', items:[['egg',100],['white',99],['ghee',5],['bran',54],['milk',210],['whey',33]]},
+    {id:'t-breakfast', meal:'breakfast', name:'Usual breakfast', items:[['egg',100],['white',99],['milk',210],['whey',44]]},
+    {id:'t-breadomelette', meal:'breakfast', name:'Bread omelette', items:[['egg',100],['white',99],['ghee',5],['bran',54],['milk',210],['whey',44]]},
     {id:'t-snack', meal:'snack', name:'Coffee + banana', items:[['coffee',240],['banana',118]]},
     {id:'t-malai', meal:'snack', name:'Bread, malai & brown sugar', items:[['bran',54],['malai',30],['sugar',7]]}
   ];

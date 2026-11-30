@@ -730,7 +730,7 @@ function queueSync(day) {
   clearTimeout(syncT); syncT = setTimeout(flushSync, 4000);
 }
 function snapshot(day) {
-  if (!dayItems(day).length && !S.weights.some(x => x.d === day) && !S.urges.some(u => dkey(u.at) === day) && !S.slips.some(x => dkey(x.at) === day) && !(S.decoys || []).some(x => dkey(x.at) === day)) return null;
+  if (!dayItems(day).length && !Object.values(S.coachDone || {}).some(v => v && dkey(v.at) === day) && !S.weights.some(x => x.d === day) && !S.urges.some(u => dkey(u.at) === day) && !S.slips.some(x => dkey(x.at) === day) && !(S.decoys || []).some(x => dkey(x.at) === day)) return null;
   const lines = ['SOS | ' + day];
   F.MEALS.forEach(([id, name]) => {
     const its = dayItems(day).filter(x => x.meal === id); if (!its.length) return;
@@ -744,7 +744,15 @@ function snapshot(day) {
   if (urges.length) { const ch = urges.filter(u => u.coach).length; lines.push(`Cravings: ${urges.length}, rode out ${won}` + (ch ? `, ${ch} with the craving coach` : '')); }
   const dec = (S.decoys || []).filter(x => dkey(x.at) === day); if (dec.length) lines.push(`Decoy orders: ${dec.length} (${dec.map(x => x.shop).join(', ')}): ${rupees(dec.reduce((a, x) => a + x.total, 0))} not spent, about ${dec.reduce((a, x) => a + x.kcal, 0)} kcal not eaten`);
   S.slips.filter(x => dkey(x.at) === day).forEach(x => lines.push(`Slip at ${new Date(x.at).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'})}${x.trigger ? ' (' + x.trigger + ')' : ''}${x.what ? ': ' + x.what : ''}${x.spent ? ', ' + rupees(x.spent) : ''}${x.after && x.after.length ? ', 20 min later felt ' + x.after.join(', ').toLowerCase() : ''}`));
-  if (day === dkey(new Date())) lines.push('Junk-free streak so far: ' + dur(streakMs()));
+  const done = Object.entries(S.coachDone || {}).filter(([, v]) => v && dkey(v.at) === day);
+  if (done.length) lines.push('Coach updates applied: ' + done.map(([id, v]) => id + (v.ok === false ? ' (skipped: ' + (v.why || 'not understood') + ')' : '')).join(', '));
+  if (day === dkey(new Date())) {
+    const T = targets();
+    if (T) lines.push(`SOS targets: ${T.kcal} kcal · ${T.p} g protein · ${T.c} g carbs · ${T.f} g fat (${T.set ? 'set by ' + T.by : 'worked out from profile'})`);
+    const ed = Object.keys(S.foodEdits || {}).filter(id => FOOD[id]);
+    if (ed.length) lines.push('Edited foods: ' + ed.map(id => FOOD[id].name + ' (' + Object.keys(S.foodEdits[id]).join(', ') + ')').join('; '));
+    lines.push('Junk-free streak so far: ' + dur(streakMs()));
+  }
   return lines.join('\n');
 }
 let syncing = false;
@@ -1084,7 +1092,11 @@ function totals(k) {
   return t;
 }
 function targets() {
-  const w = curWeight(), P = S.prof;
+  const w = curWeight(), P = S.prof, O = P.override;
+  if (O && O.kcal > 0) {
+    const bmr = P.age ? Math.round(10*w + 6.25*P.h - 5*P.age + 5) : null;
+    return {bmr, tdee: bmr ? Math.round(bmr * P.act) : null, kcal: Math.round(O.kcal), p: Math.round(O.p || 0), c: Math.round(O.c || 0), f: Math.round(O.f || 0), set: true, by: O.by || 'you'};
+  }
   if (!P.age) return null;
   const bmr = 10*w + 6.25*P.h - 5*P.age + 5;
   const tdee = bmr * P.act;
@@ -1128,7 +1140,7 @@ function renderFood() {
   $('#meals').innerHTML = F.MEALS.map(([id, name]) => {
     const items = dayItems(k).map((it, i) => ({it, i})).filter(x => x.it.meal === id && FOOD[x.it.id]);
     const kc = items.reduce((s, x) => s + nut(FOOD[x.it.id], x.it.g, 'kcal'), 0);
-    const tpl = F.TEMPLATES.filter(tp => tp.meal === id);
+    const tpl = tpls().filter(tp => tp.meal === id);
     let empty = '';
     if (!items.length) {
       if (isPlateMeal(id)) empty = `<div class="tpl"><button class="tpl-main" data-plate="${id}">Build my plate</button><button data-copy="${id}">Same as yesterday</button></div>`;
@@ -1152,7 +1164,7 @@ $('#meals').addEventListener('click', e => {
   const k = fKey(), b = e.target.closest('button'); if (!b) return;
   if (b.dataset.add) addSheet(b.dataset.add);
   else if (b.dataset.plate) plateSheet(b.dataset.plate);
-  else if (b.dataset.tpl) { const tp = F.TEMPLATES.find(x => x.id === b.dataset.tpl); addItems(tp.meal, tp.items); toast(tp.name + ' logged. Tap any item to change the amount.'); }
+  else if (b.dataset.tpl) { const tp = tpls().find(x => x.id === b.dataset.tpl); addItems(tp.meal, tp.items); toast(tp.name + ' logged. Tap any item to change the amount.'); }
   else if (b.dataset.copy) { const n = new Date(); const y = dkey(new Date(n.getFullYear(), n.getMonth(), n.getDate() - fDay - 1)); const src = (S.food[y] || []).filter(x => x.meal === b.dataset.copy && FOOD[x.id]); if (!src.length) { toast('Nothing logged for that meal the day before.'); return; } addItems(b.dataset.copy, src.map(x => [x.id, x.g])); }
   else if (b.dataset.rm) { S.food[k].splice(+b.dataset.rm, 1); save(); queueSync(k); renderFood(); renderFoodCard(); }
   else if (b.dataset.edit) editSheet(+b.dataset.edit);
@@ -1369,7 +1381,8 @@ function renderTargets() {
     <label>Height, cm<input id="tH" type="number" inputmode="numeric" min="120" max="230" value="${P.h}"></label>
     <label>Activity<select id="tAct"><option value="1.2">Mostly sitting</option><option value="1.375">Gym 3–4 days</option><option value="1.55">Gym 5–6 days</option></select></label>
     <label>Pace<select id="tDef"><option value="250">Gentle (0.25 kg/wk)</option><option value="500">Steady (0.5 kg/wk)</option></select></label></div>
-    ${T ? `<div class="tg"><div><span>Maintenance</span><b>${T.tdee.toLocaleString('en-IN')}</b></div><div><span>Your target</span><b>${T.kcal.toLocaleString('en-IN')} kcal</b></div><div><span>Protein</span><b>${T.p} g</b></div><div><span>Carbs</span><b>${T.c} g</b></div><div><span>Fat</span><b>${T.f} g</b></div></div>
+    ${T && T.set ? `<div class="tg"><div><span>Your target</span><b>${T.kcal.toLocaleString('en-IN')} kcal</b></div><div><span>Protein</span><b>${T.p} g</b></div><div><span>Carbs</span><b>${T.c} g</b></div><div><span>Fat</span><b>${T.f} g</b></div></div>
+    <p style="margin-top:10px">Set by ${esc(T.by)}${T.tdee ? `. Your maintenance works out at about ${T.tdee.toLocaleString('en-IN')} kcal` : ''}. <button class="linkish" id="tgAuto">Use the worked-out numbers instead</button></p>` : T ? `<div class="tg"><div><span>Maintenance</span><b>${T.tdee.toLocaleString('en-IN')}</b></div><div><span>Your target</span><b>${T.kcal.toLocaleString('en-IN')} kcal</b></div><div><span>Protein</span><b>${T.p} g</b></div><div><span>Carbs</span><b>${T.c} g</b></div><div><span>Fat</span><b>${T.f} g</b></div></div>
     <p style="margin-top:10px">Worked out with the Mifflin-St Jeor equation from ${curWeight()} kg and ${P.h} cm. Protein is 1.6 g per kg. The target never drops below your resting burn (${T.bmr.toLocaleString('en-IN')} kcal), because a deeper cut is what drives the night-time binges.</p>` : '<p style="margin-top:10px">Add your age to see your numbers.</p>'}`;
   $('#tAct').value = String(P.act); $('#tDef').value = String(P.def);
   const upd = () => { const a = parseInt($('#tAge').value, 10), h = parseInt($('#tH').value, 10); P.age = a >= 15 && a <= 80 ? a : null; if (h >= 120 && h <= 230) P.h = h; P.act = parseFloat($('#tAct').value); P.def = parseInt($('#tDef').value, 10); save(); renderFood(); renderFoodCard(); };
@@ -1460,7 +1473,7 @@ function renderMotto() {
   $('#mT').textContent = fill(h.t); $('#mS').textContent = fill(h.d); $('#mSrc').textContent = h.s;
 }
 $('#hard').onclick = () => { hardI = (hardI === null ? 0 : hardI) + 1; renderMotto(); };
-function renderAll() { renderMotto(); renderFoodCard(); if ($('#food').classList.contains('on')) renderFood(); renderStoryRow(); renderComeback(); renderFund(); renderEatbar(); renderBodyMap(); renderWeekCard(); tick(); if ($('#you').classList.contains('on')) renderYou(); if ($('#stories').classList.contains('on')) renderStoryList(); }
+function renderAll() { renderCoachNotes(); renderMotto(); renderFoodCard(); if ($('#food').classList.contains('on')) renderFood(); renderStoryRow(); renderComeback(); renderFund(); renderEatbar(); renderBodyMap(); renderWeekCard(); tick(); if ($('#you').classList.contains('on')) renderYou(); if ($('#stories').classList.contains('on')) renderStoryList(); }
 
 
 /* ---------- sync across devices (a secret GitHub gist) ---------- */
@@ -1578,6 +1591,100 @@ $('#ghOff').onclick = () => { gh = null; ghSaveCfg(); try { localStorage.removeI
 window.addEventListener('online', () => ghSync());
 setInterval(() => { if (!document.hidden) ghSync(); }, 60000);
 renderGh();
+
+/* ---------- coach inbox ----------
+   His Claude coaches (nightly coach, Sunday review, any chat) write changes to coach.json in this repo.
+   The app checks it when it opens and every few minutes, applies each change once, and says what changed.
+   Applied ids are kept in S.coachDone (synced across devices), so nothing is applied twice. */
+function tpls() { const ed = S.tplEdits || {}; return F.TEMPLATES.map(t => ed[t.id] ? Object.assign({}, t, ed[t.id]) : t).concat(Object.entries(ed).filter(([id]) => !F.TEMPLATES.some(t => t.id === id)).map(([id, t]) => Object.assign({id}, t))); }
+const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0;
+function cleanFood(o) {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  NUTS.forEach(k => { if (numOk(o[k])) out[k] = o[k]; });
+  if (Array.isArray(o.units) && o.units.length && o.units.every(u => Array.isArray(u) && typeof u[0] === 'string' && numOk(u[1]) && u[1] > 0)) out.units = o.units.map(u => [u[0].slice(0, 40), u[1]]);
+  ['name', 'note', 'cat'].forEach(k => { if (typeof o[k] === 'string' && o[k].trim()) out[k] = o[k].trim().slice(0, 80); });
+  return out;
+}
+const findFood = q => { if (!q) return null; if (FOOD[q]) return q; const s = String(q).toLowerCase(); const f = Object.values(FOOD).find(x => x.name.toLowerCase() === s) || Object.values(FOOD).find(x => x.name.toLowerCase().includes(s)); return f ? f.id : null; };
+function applyCoach(c) {
+  const by = c.by || 'your coach';
+  switch (c.type) {
+    case 'targets': {
+      if (c.clear) { delete S.prof.override; return 'targets back to worked-out numbers'; }
+      if (!(numOk(c.kcal) && c.kcal >= 800)) throw 'kcal missing';
+      S.prof.override = {kcal: c.kcal, p: numOk(c.p) ? c.p : 0, c: numOk(c.c) ? c.c : 0, f: numOk(c.f) ? c.f : 0, by};
+      return `targets ${c.kcal} kcal, ${c.p || 0} g protein`;
+    }
+    case 'edit_food': {
+      const id = findFood(c.food); if (!id) throw 'food not found';
+      const set = cleanFood(c.set); if (!Object.keys(set).length) throw 'nothing to change';
+      const mine = (S.myFoods || []).find(x => x.id === id);
+      if (mine) Object.assign(mine, set); else { S.foodEdits = S.foodEdits || {}; S.foodEdits[id] = Object.assign({}, S.foodEdits[id], set); }
+      buildFood(); return FOOD[id].name + ' updated';
+    }
+    case 'add_food': {
+      const f = cleanFood(c.food); if (!f.name || !numOk(f.kcal)) throw 'food needs a name and kcal';
+      const id = 'my-c-' + String(c.id).replace(/[^\w-]/g, '').slice(-24);
+      if (!S.myFoods.some(x => x.id === id)) S.myFoods.push(Object.assign({k: 0, ca: 0, fe: 0, vc: 0, zn: 0, mg: 0, b12: 0, vd: 0, fol: 0, va: 0, fib: 0, na: 0, sug: 0, asug: 0, p: 0, c: 0, f: 0, units: [['serving (100 g)', 100]]}, f, {id, cat: 'My foods', mine: true, kind: c.food.kind === 'main' ? 'main' : '', pk: false, note: f.note || 'added by ' + by}));
+      buildFood(); return f.name + ' added to My foods';
+    }
+    case 'template': {
+      if (!c.tpl || !Array.isArray(c.items)) throw 'template needs tpl and items';
+      const items = c.items.map(([q, g]) => [findFood(q), Math.round(g)]).filter(([id, g]) => id && g > 0); if (!items.length) throw 'no known foods';
+      const base = F.TEMPLATES.find(t => t.id === c.tpl);
+      S.tplEdits = S.tplEdits || {}; S.tplEdits[c.tpl] = {meal: c.meal || (base && base.meal) || 'snack', name: c.name || (base && base.name) || 'Coach meal', items};
+      return (c.name || (base && base.name) || 'meal') + ' one-tap updated';
+    }
+    case 'log': {
+      const id = findFood(c.food), d = c.date || dkey(new Date()); if (!id || !numOk(c.g) || !/^\d{4}-\d\d-\d\d$/.test(d)) throw 'log needs food, g, date';
+      S.food[d] = S.food[d] || [];
+      if (!S.food[d].some(x => x.cid === c.id)) S.food[d].push({meal: c.meal || 'snack', id, g: Math.round(c.g), cid: c.id});
+      queueSync(d); return FOOD[id].name + ' logged';
+    }
+    case 'weight': {
+      const d = c.date || dkey(new Date()); if (!(numOk(c.kg) && c.kg > 30)) throw 'kg missing';
+      S.weights = S.weights.filter(x => x.d !== d).concat([{d, kg: c.kg}]).sort((x, y) => x.d < y.d ? -1 : 1); queueSync(d); return 'weight ' + c.kg + ' kg';
+    }
+    case 'profile': {
+      ['age', 'h', 'act', 'def'].forEach(k => { if (numOk(c[k])) S.prof[k] = c[k]; }); return 'profile updated';
+    }
+    case 'note': {
+      if (!c.text) throw 'empty note';
+      S.coachNotes = S.coachNotes || [];
+      if (!S.coachNotes.some(n => n.id === c.id)) S.coachNotes.push({id: c.id, at: c.at || new Date().toISOString(), by, text: String(c.text).slice(0, 600)});
+      return 'new note';
+    }
+    default: throw 'unknown type ' + c.type;
+  }
+}
+let coachBusy = false;
+async function checkCoach() {
+  if (coachBusy || !navigator.onLine) return; coachBusy = true;
+  try {
+    const r = await fetch('coach.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw 0;
+    const j = await r.json(), cmds = Array.isArray(j.cmds) ? j.cmds : [];
+    S.coachDone = S.coachDone || {}; const said = [];
+    cmds.forEach(c => {
+      if (!c || !c.id || S.coachDone[c.id]) return;
+      try { const msg = applyCoach(c); S.coachDone[c.id] = {at: new Date().toISOString(), ok: true}; if (msg) said.push(msg); }
+      catch (e) { S.coachDone[c.id] = {at: new Date().toISOString(), ok: false, why: String(e).slice(0, 60)}; }
+    });
+    if (Object.keys(S.coachDone).length && said.length) { buildFood(); save(); queueSync(dkey(new Date())); renderAll(); if ($('#food').classList.contains('on')) renderFood(); toast('Coach: ' + said.join(' · ')); }
+    else save();
+  } catch (e) { /* offline or no inbox yet */ }
+  coachBusy = false;
+}
+function renderCoachNotes() {
+  const el = $('#coachNotes'); if (!el) return;
+  const open = (S.coachNotes || []).filter(n => !n.read);
+  el.innerHTML = open.map(n => `<div class="banner coach"><div><b>From ${esc(n.by)}</b><span>${esc(n.text)}</span></div><button data-cn="${esc(n.id)}" aria-label="Got it">Got it</button></div>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cn]'); if (!b) return; const n = (S.coachNotes || []).find(x => x.id === b.dataset.cn); if (n) { n.read = true; save(); renderCoachNotes(); } });
+document.addEventListener('click', e => { if (e.target.id === 'tgAuto') { delete S.prof.override; save(); renderAll(); if ($('#food').classList.contains('on')) renderFood(); toast('Using the worked-out numbers.'); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkCoach(); });
+setInterval(() => { if (!document.hidden) checkCoach(); }, 300000);
+setTimeout(checkCoach, 1500);
 
 /* ---------- start ---------- */
 if (!standalone() && !S.gateSkipped) $('#gate').classList.remove('hide');
