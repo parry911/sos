@@ -1,17 +1,98 @@
 {
-  "about": "Coach inbox for the SOS app. Perry's Claude coaches add changes to cmds; the app applies each id once and reports it in its next snapshot ('Coach updates applied: ...'). Never remove or reuse an id. Types: targets {kcal,p,c,f | clear:true}, edit_food {food, set:{per-100 g nutrients, units:[[label,grams]], name, note}}, add_food {food:{name, kcal, p, c, f, ... per 100 g, units}}, template {tpl, name, meal, items:[[food,grams]]}, log {date, meal, food, g}, weight {date, kg}, profile {age,h,act,def}, note {text}. Every cmd: id, at (ISO), by, type, why.",
-  "v": 1,
-  "cmds": [
-    {
-      "id": "2026-11-30-targets",
-      "at": "2026-11-30T14:45:00+05:30",
-      "by": "you, with Claude (30 Nov)",
-      "type": "targets",
-      "kcal": 1500,
-      "p": 150,
-      "c": 125,
-      "f": 40,
-      "why": "His own targets: about 1500 kcal, 150 g protein, 100-150 g carbs, 40 g fat"
-    }
-  ]
+ "about": "Coach inbox for the SOS app. Perry's Claude coaches add changes to cmds; the app applies each id once and reports it in its next snapshot ('Coach updates applied: ...'). Never remove or reuse an id. Types: targets {kcal,p,c,f | clear:true}, edit_food {food, set:{per-100 g nutrients, units:[[label,grams]], name, note}}, add_food {food:{name, kcal, p, c, f, ... per 100 g, units}}, template {tpl, name, meal, items:[[food,grams]]}, log {date, meal, food, g}, weight {date, kg}, profile {age,h,act,def}, note {text}. Every cmd: id, at (ISO), by, type, why.",
+ "v": 1,
+ "cmds": [
+  {
+   "id": "2026-11-30-targets",
+   "at": "2026-11-30T14:45:00+05:30",
+   "by": "you, with Claude (30 Nov)",
+   "type": "targets",
+   "kcal": 1500,
+   "p": 150,
+   "c": 125,
+   "f": 40,
+   "why": "His own targets: about 1500 kcal, 150 g protein, 100-150 g carbs, 40 g fat"
+  },
+  {
+   "id": "2026-12-02-add-burgrill-burger",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "add_food",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "food": {
+    "id": "burgrillburger",
+    "name": "Grilled chicken burger (Burgrill)",
+    "cat": "Junk & out",
+    "units": [
+     [
+      "burger",
+      200
+     ]
+    ],
+    "kcal": 230,
+    "p": 13,
+    "c": 22,
+    "f": 10,
+    "fib": 1.5,
+    "sug": 4,
+    "na": 450,
+    "note": "restaurant estimate"
+   }
+  },
+  {
+   "id": "2026-12-02-lunch-sabzi",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "log",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "date": "2026-12-02",
+   "meal": "lunch",
+   "food": "sabzi",
+   "g": 150
+  },
+  {
+   "id": "2026-12-02-lunch-dahi",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "log",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "date": "2026-12-02",
+   "meal": "lunch",
+   "food": "dahi",
+   "g": 170
+  },
+  {
+   "id": "2026-12-02-lunch-mgroti",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "log",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "date": "2026-12-02",
+   "meal": "lunch",
+   "food": "mgroti",
+   "g": 72
+  },
+  {
+   "id": "2026-12-02-dinner-burgrill",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "log",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "date": "2026-12-02",
+   "meal": "dinner",
+   "food": "burgrill",
+   "g": 400
+  },
+  {
+   "id": "2026-12-02-dinner-burger",
+   "at": "2026-12-02T21:50:00+05:30",
+   "by": "Claude (chat, 2 Dec)",
+   "type": "log",
+   "why": "he told the nightly coach what he ate; logged from chat",
+   "date": "2026-12-02",
+   "meal": "dinner",
+   "food": "Grilled chicken burger (Burgrill)",
+   "g": 200
+  }
+ ]
 }
