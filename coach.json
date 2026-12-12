@@ -129,6 +129,14 @@
       "meal": "snack",
       "food": "Aloo tikki burger",
       "g": 146
+    },
+    {
+      "id": "2026-12-12-note-remove-coach-burger",
+      "at": "2026-12-12T22:40:00+05:30",
+      "by": "nightly coach",
+      "type": "note",
+      "why": "he had already logged 12 Dec himself (Cheat meal 198 g + chips slip), so the coach's burger log would double-count",
+      "text": "Perry, the nightly coach also logged an Aloo tikki burger (146 g) in your 12 Dec Snack before seeing you'd logged it yourself as Cheat meal. Please delete the Aloo tikki burger line from 12 Dec Snack so it isn't counted twice."
     }
   ]
 }
